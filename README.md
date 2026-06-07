@@ -35,6 +35,8 @@ mvn test
 - `GET /api/refunds/{refundId}`
 - `POST /api/webhooks/payment-provider`
 - `GET /api/accounts/{merchantId}/transactions`
+- `GET /api/exports/payments`
+- `POST /api/reconciliation/import`
 
 ## Example Payment Request
 

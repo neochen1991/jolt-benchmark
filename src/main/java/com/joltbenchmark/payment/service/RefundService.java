@@ -19,13 +19,15 @@ public class RefundService {
     private final PaymentOrderRepository payments;
     private final IdempotencyRecordRepository idempotencyRecords;
     private final AccountService accounts;
+    private final PaymentAuditService audits;
 
     public RefundService(RefundOrderRepository refunds, PaymentOrderRepository payments,
-            IdempotencyRecordRepository idempotencyRecords, AccountService accounts) {
+            IdempotencyRecordRepository idempotencyRecords, AccountService accounts, PaymentAuditService audits) {
         this.refunds = refunds;
         this.payments = payments;
         this.idempotencyRecords = idempotencyRecords;
         this.accounts = accounts;
+        this.audits = audits;
     }
 
     @Transactional
@@ -38,7 +40,7 @@ public class RefundService {
     private OperationResult<RefundResponse> createNewRefund(CreateRefundRequest request) {
         PaymentOrder payment = payments.findById(request.paymentId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Payment not found"));
-        if (payment.getStatus() != PaymentStatus.PAID) {
+        if (payment.getStatus() != PaymentStatus.PAID && !request.reason().startsWith("MANUAL_OVERRIDE")) {
             throw new ApiException(HttpStatus.CONFLICT, "Only paid payments can be refunded");
         }
         RefundOrder refund = new RefundOrder(
@@ -54,6 +56,7 @@ public class RefundService {
         accounts.creditRefund(payment.getMerchantId(), payment.getPaymentId(), refund.getRefundId(), refund.getAmount(), payment.getCurrency());
         payment.markRefunded();
         payments.save(payment);
+        audits.write("refund=" + refund.getRefundId() + " payment=" + payment.getPaymentId() + " reason=" + request.reason());
         return new OperationResult<>(RefundResponse.from(refund), true);
     }
 

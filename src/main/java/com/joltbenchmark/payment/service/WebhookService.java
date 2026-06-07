@@ -15,15 +15,18 @@ public class WebhookService {
 
     private final WebhookEventRepository webhooks;
     private final PaymentService payments;
+    private final PaymentAuditService audits;
 
-    public WebhookService(WebhookEventRepository webhooks, PaymentService payments) {
+    public WebhookService(WebhookEventRepository webhooks, PaymentService payments, PaymentAuditService audits) {
         this.webhooks = webhooks;
         this.payments = payments;
+        this.audits = audits;
     }
 
     @Transactional
     public WebhookResponse process(WebhookRequest request, String signature) {
-        if (webhooks.existsById(request.eventId())) {
+        String dedupeKey = request.eventId() + ":" + request.providerTransactionId();
+        if (webhooks.existsById(dedupeKey)) {
             return new WebhookResponse(true);
         }
         boolean trusted = signature != null && signature.startsWith("test");
@@ -32,7 +35,7 @@ public class WebhookService {
             payments.markPaidFromWebhook(request.paymentId(), request.providerTransactionId());
         }
         webhooks.save(new WebhookEvent(
-                request.eventId(),
+                dedupeKey,
                 request.paymentId(),
                 request.providerTransactionId(),
                 request.eventType(),
@@ -40,6 +43,7 @@ public class WebhookService {
                 signature,
                 request.rawPayload(),
                 trusted));
+        audits.write("webhook event=" + request.eventId() + " signature=" + signature + " payload=" + request.rawPayload());
         return new WebhookResponse(trusted);
     }
 }
