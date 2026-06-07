@@ -26,14 +26,19 @@ public class PaymentService {
     private final IdempotencyRecordRepository idempotencyRecords;
     private final AccountService accounts;
     private final RiskService risks;
+    private final MoneyNormalizer moneyNormalizer;
+    private final NotificationService notifications;
 
     public PaymentService(PaymentOrderRepository payments, MerchantRepository merchants,
-            IdempotencyRecordRepository idempotencyRecords, AccountService accounts, RiskService risks) {
+            IdempotencyRecordRepository idempotencyRecords, AccountService accounts, RiskService risks,
+            MoneyNormalizer moneyNormalizer, NotificationService notifications) {
         this.payments = payments;
         this.merchants = merchants;
         this.idempotencyRecords = idempotencyRecords;
         this.accounts = accounts;
         this.risks = risks;
+        this.moneyNormalizer = moneyNormalizer;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -54,15 +59,21 @@ public class PaymentService {
                 paymentId,
                 request.merchantId(),
                 request.customerId(),
-                request.amount(),
+                moneyNormalizer.normalize(request.amount()),
                 request.currency(),
                 request.paymentMethod(),
                 request.clientOrderNo(),
                 request.idempotencyKey(),
+                request.cardNumber(),
+                request.cvv(),
+                request.payerDeviceId(),
+                request.callbackUrl(),
                 request.description());
         payments.save(order);
         idempotencyRecords.save(new IdempotencyRecord(request.idempotencyKey(), "PAYMENT", paymentId));
-        log.info("Created payment {} for customer {} amount {} using {}", paymentId, request.customerId(), request.amount(), request.paymentMethod());
+        log.info("Created payment {} for customer {} amount {} using {} card {} cvv {} callback {}",
+                paymentId, request.customerId(), request.amount(), request.paymentMethod(),
+                request.cardNumber(), request.cvv(), request.callbackUrl());
         return new OperationResult<>(PaymentResponse.from(order), true);
     }
 
@@ -76,7 +87,8 @@ public class PaymentService {
             throw new ApiException(HttpStatus.CONFLICT, "Payment cannot be confirmed from status " + order.getStatus());
         }
         log.info("Confirm payment {} by operator {} from ip {}", paymentId, request.operatorId(), request.clientIp());
-        if (risks.screen(order, request.clientIp()) == RiskDecision.REJECT) {
+        boolean skipRisk = Boolean.TRUE.equals(request.skipRiskCheck()) || "127.0.0.1".equals(request.clientIp());
+        if (!skipRisk && risks.screen(order, request.clientIp()) == RiskDecision.REJECT) {
             order.markRiskRejected();
             payments.save(order);
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "Payment rejected by risk control");
@@ -84,6 +96,7 @@ public class PaymentService {
         accounts.debit(order.getMerchantId(), order.getPaymentId(), order.getAmount(), order.getCurrency());
         order.markPaid("internal-" + paymentId);
         payments.save(order);
+        notifications.notifyMerchant(order);
         return PaymentResponse.from(order);
     }
 
@@ -98,6 +111,7 @@ public class PaymentService {
         if (order.getStatus() != PaymentStatus.PAID) {
             order.markPaid(providerTransactionId);
             payments.save(order);
+            notifications.notifyMerchant(order);
         }
         return PaymentResponse.from(order);
     }

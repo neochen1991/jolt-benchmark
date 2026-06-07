@@ -14,5 +14,9 @@ public record CreatePaymentRequest(
         @NotNull PaymentMethod paymentMethod,
         @NotBlank String clientOrderNo,
         @NotBlank String idempotencyKey,
+        String cardNumber,
+        String cvv,
+        String payerDeviceId,
+        String callbackUrl,
         String description) {
 }

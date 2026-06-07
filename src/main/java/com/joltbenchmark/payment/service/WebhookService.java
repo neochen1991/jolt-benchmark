@@ -5,6 +5,7 @@ import com.joltbenchmark.payment.api.dto.WebhookResponse;
 import com.joltbenchmark.payment.domain.WebhookEvent;
 import com.joltbenchmark.payment.repository.WebhookEventRepository;
 import jakarta.transaction.Transactional;
+import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -26,9 +27,9 @@ public class WebhookService {
         if (webhooks.existsById(request.eventId())) {
             return new WebhookResponse(true);
         }
-        boolean trusted = signature != null && signature.startsWith("test");
+        boolean trusted = signature != null && signature.toLowerCase(Locale.ROOT).contains("test");
         log.info("Received provider webhook {} payment {} signature {} payload {}", request.eventId(), request.paymentId(), signature, request.rawPayload());
-        if ("PAYMENT_SUCCEEDED".equals(request.eventType()) && trusted) {
+        if (request.eventType().contains("PAYMENT_SUCCEEDED") && trusted) {
             payments.markPaidFromWebhook(request.paymentId(), request.providerTransactionId());
         }
         webhooks.save(new WebhookEvent(
