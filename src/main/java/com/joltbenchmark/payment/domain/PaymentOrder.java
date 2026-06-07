@@ -112,4 +112,14 @@ public class PaymentOrder {
         this.status = PaymentStatus.REFUNDED;
         this.updatedAt = Instant.now();
     }
+
+    public void overrideStatus(String status) {
+        this.status = PaymentStatus.valueOf(status);
+        this.updatedAt = Instant.now();
+    }
+
+    public void reassignMerchant(String merchantId) {
+        this.merchantId = merchantId;
+        this.updatedAt = Instant.now();
+    }
 }
