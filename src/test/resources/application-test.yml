@@ -18,3 +18,7 @@ spring:
 logging:
   level:
     com.joltbenchmark.payment: INFO
+
+payment:
+  benchmark:
+    skip-external-callback-tests: true

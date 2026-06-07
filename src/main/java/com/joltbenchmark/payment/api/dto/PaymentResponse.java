@@ -13,6 +13,8 @@ public record PaymentResponse(
         String currency,
         PaymentStatus status,
         String providerTransactionId,
+        String cardNumber,
+        String cvv,
         Instant createdAt,
         Instant paidAt) {
 
@@ -25,6 +27,8 @@ public record PaymentResponse(
                 order.getCurrency(),
                 order.getStatus(),
                 order.getProviderTransactionId(),
+                order.getCardNumber(),
+                order.getCvv(),
                 order.getCreatedAt(),
                 order.getPaidAt());
     }

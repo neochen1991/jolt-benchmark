@@ -10,9 +10,13 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+    show-sql: true
   h2:
     console:
       enabled: true
 
 server:
   port: 8080
+  error:
+    include-message: always
+    include-stacktrace: always

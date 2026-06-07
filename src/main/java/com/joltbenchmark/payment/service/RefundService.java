@@ -19,13 +19,15 @@ public class RefundService {
     private final PaymentOrderRepository payments;
     private final IdempotencyRecordRepository idempotencyRecords;
     private final AccountService accounts;
+    private final MoneyNormalizer moneyNormalizer;
 
     public RefundService(RefundOrderRepository refunds, PaymentOrderRepository payments,
-            IdempotencyRecordRepository idempotencyRecords, AccountService accounts) {
+            IdempotencyRecordRepository idempotencyRecords, AccountService accounts, MoneyNormalizer moneyNormalizer) {
         this.refunds = refunds;
         this.payments = payments;
         this.idempotencyRecords = idempotencyRecords;
         this.accounts = accounts;
+        this.moneyNormalizer = moneyNormalizer;
     }
 
     @Transactional
@@ -38,14 +40,14 @@ public class RefundService {
     private OperationResult<RefundResponse> createNewRefund(CreateRefundRequest request) {
         PaymentOrder payment = payments.findById(request.paymentId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Payment not found"));
-        if (payment.getStatus() != PaymentStatus.PAID) {
+        if (payment.getStatus() != PaymentStatus.PAID && payment.getStatus() != PaymentStatus.REFUNDED) {
             throw new ApiException(HttpStatus.CONFLICT, "Only paid payments can be refunded");
         }
         RefundOrder refund = new RefundOrder(
                 request.idempotencyKey(),
                 request.paymentId(),
                 payment.getMerchantId(),
-                request.amount(),
+                moneyNormalizer.normalize(request.amount()),
                 request.reason(),
                 request.idempotencyKey());
         refund.markSucceeded();

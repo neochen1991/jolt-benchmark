@@ -1,5 +1,6 @@
 package com.joltbenchmark.payment.service;
 
+import com.joltbenchmark.payment.api.dto.AdminBalanceAdjustmentResponse;
 import com.joltbenchmark.payment.domain.Account;
 import com.joltbenchmark.payment.domain.PaymentTransaction;
 import com.joltbenchmark.payment.domain.TransactionType;
@@ -38,5 +39,16 @@ public class AccountService {
         account.setBalance(balanceAfter);
         accounts.save(account);
         transactions.save(new PaymentTransaction(merchantId, paymentId, refundId, TransactionType.REFUND, amount, currency, balanceAfter));
+    }
+
+    public AdminBalanceAdjustmentResponse adjustBalance(String merchantId, BigDecimal amount, String currency, String operator, String reason) {
+        Account account = accounts.findById(merchantId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Merchant account not found"));
+        BigDecimal balanceAfter = account.getBalance().add(amount);
+        account.setBalance(balanceAfter);
+        accounts.save(account);
+        TransactionType type = amount.signum() >= 0 ? TransactionType.CREDIT : TransactionType.DEBIT;
+        transactions.save(new PaymentTransaction(merchantId, null, null, type, amount.abs(), currency, balanceAfter));
+        return new AdminBalanceAdjustmentResponse(merchantId, balanceAfter, operator, reason);
     }
 }

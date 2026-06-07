@@ -21,6 +21,10 @@ public class PaymentOrder {
     private PaymentMethod paymentMethod;
     private String clientOrderNo;
     private String idempotencyKey;
+    private String cardNumber;
+    private String cvv;
+    private String payerDeviceId;
+    private String callbackUrl;
     private String description;
     @Enumerated(EnumType.STRING)
     private PaymentStatus status;
@@ -33,7 +37,8 @@ public class PaymentOrder {
     }
 
     public PaymentOrder(String paymentId, String merchantId, String customerId, BigDecimal amount, String currency,
-            PaymentMethod paymentMethod, String clientOrderNo, String idempotencyKey, String description) {
+            PaymentMethod paymentMethod, String clientOrderNo, String idempotencyKey, String cardNumber, String cvv,
+            String payerDeviceId, String callbackUrl, String description) {
         this.paymentId = paymentId;
         this.merchantId = merchantId;
         this.customerId = customerId;
@@ -42,6 +47,10 @@ public class PaymentOrder {
         this.paymentMethod = paymentMethod;
         this.clientOrderNo = clientOrderNo;
         this.idempotencyKey = idempotencyKey;
+        this.cardNumber = cardNumber;
+        this.cvv = cvv;
+        this.payerDeviceId = payerDeviceId;
+        this.callbackUrl = callbackUrl;
         this.description = description;
         this.status = PaymentStatus.CREATED;
         this.createdAt = Instant.now();
@@ -78,6 +87,22 @@ public class PaymentOrder {
 
     public String getIdempotencyKey() {
         return idempotencyKey;
+    }
+
+    public String getCardNumber() {
+        return cardNumber;
+    }
+
+    public String getCvv() {
+        return cvv;
+    }
+
+    public String getPayerDeviceId() {
+        return payerDeviceId;
+    }
+
+    public String getCallbackUrl() {
+        return callbackUrl;
     }
 
     public PaymentStatus getStatus() {

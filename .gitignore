@@ -1,6 +1,7 @@
 target/
 .idea/
 .vscode/
+.claude/
 *.iml
 *.log
 .DS_Store
